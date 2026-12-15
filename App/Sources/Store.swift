@@ -38,8 +38,10 @@ final class Store: ObservableObject {
             UserDefaults.standard.removeObject(forKey: "nudgesPausedUntil")
             UserDefaults.standard.removeObject(forKey: "nudgesPaused")
             UserDefaults.standard.removeObject(forKey: "nudgesPausedFrom")
-            list = args.contains("-sample") ? Sample.list(now: now) : ReminderList()
+            list = args.contains("-sample") ? Sample.list(now: now, guide: args.contains("-guide")) : ReminderList()
             shortcutNames = args.contains("-sample") ? ["Call Andreas Bjurling", "Coffee timer", "Play morning music", "Weather today"] : []
+            // 0.6: the guide's pictures show invented shortcut names only.
+            if args.contains("-guide") { shortcutNames = ["Coffee timer", "Call Sam", "Open the garage", "Play morning music", "Weather today"] }
         } else {
             try? FileManager.default.createDirectory(at: backupFolder, withIntermediateDirectories: true)
             let fresh = !FileManager.default.fileExists(atPath: fileURL.path)
@@ -211,9 +213,18 @@ extension JSONDecoder {
 
 /// The made-up list for UI tests and pictures (never his real data).
 enum Sample {
-    static func list(now: Date) -> ReminderList {
+    /// `guide` (0.6): the guide's pictures, taken late in the day too — the Today ones stay within the next hour.
+    static func list(now: Date, guide: Bool = false) -> ReminderList {
         let cal = Calendar.current
         let tomorrow = cal.date(byAdding: .day, value: 1, to: now)!
+        if guide {
+            var g = list(now: now)
+            for i in g.reminders.indices {
+                if g.reminders[i].title == "Call the dentist" { g.reminders[i].due = now.addingTimeInterval(25 * 60) }
+                if g.reminders[i].title == "Water the plants" { g.reminders[i].due = now.addingTimeInterval(50 * 60); g.reminders[i].colour = .blue }
+            }
+            return g
+        }
         var l = ReminderList(reminders: [
             Reminder(title: "Take vitamins", due: now.addingTimeInterval(-12 * 60), repeats: .daily, nudgeMinutes: 5, colour: .green),
             Reminder(title: "Call the dentist", due: now.addingTimeInterval(2 * 3600), nudgeMinutes: 10, shortcut: "Call dentist"),

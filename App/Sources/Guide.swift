@@ -3,9 +3,17 @@ import Foundation
 /// The words of "How it works" and "What's new". Every release adds its entry at the top of `news`
 /// and changes the parts of `guide` that it touched.
 enum Guide {
+    /// One part of How it works (0.6): a title in its part's colour, one picture of the real screen
+    /// (day and night, invented values) and short lines of one sentence each.
+    /// The first `marked` lines start with the number of a circle drawn in the picture.
     struct Part: Identifiable {
+        enum Tint { case orange, blue, purple, green }
         let title: String
-        let text: [String]
+        var tint: Tint = .blue
+        /// Name of the picture in Guide.xcassets ("guide-…"), or nil for a part without a screen.
+        var picture: String? = nil
+        var marked = 0
+        let lines: [String]
         var id: String { title }
     }
 
@@ -16,137 +24,143 @@ enum Guide {
         var id: String { version }
     }
 
+    /// The course for this app: a practice screen in the browser (26 Nov 2026).
+    static let courseURL = URL(string: "https://claude.ai/artifact/4SiuBoiG4XH4BLZ1qJMf3s")!
+
+    /// Every detail that is not here is in Docs/SPEC.md.
     static let guide: [Part] = [
-        Part(title: "What this app is", text: [
-            "Persistent Reminders is for the things you must not forget. A normal reminder tells you once and is gone. This one keeps nudging you, again and again, until you tick it off.",
-            "It is made for the iPhone, held upright. Your list lives on your iPhone, and a copy is kept safe in your iCloud.",
-            "To find the app, type “persistent” in the iPhone search. The name under the icon is “Persistent”.",
+        Part(title: "What this app is", tint: .orange, lines: [
+            "It keeps nudging you about a reminder until you tick it off.",
+            "Type “persistent” in the iPhone search to find it.",
+            "Your list lives on this iPhone, with a copy in your iCloud.",
         ]),
-        Part(title: "The Reminders screen", text: [
-            "The big orange title says Persistent Reminders. The tab at the bottom still says Reminders.",
-            "Your reminders stand in groups. “Waiting for you” (orange) holds the ones whose time has come: they are nudging you now. Then come Today (blue), Tomorrow and Later.",
-            "At the bottom left, the round orange button with a white plus makes a new reminder. At the bottom right, the round green button shows the green ring of today with the number you have done inside it. Tap it to open the list of what you ticked off.",
-            "Next to the plus a small caption says “Hold to speak”. A short tap on the plus opens an empty page. Press and hold it and say your reminder instead (see “Speaking a new reminder”).",
-            "Reminders that start at a place (“When you arrive at Home”) stand in their own group “At a place”.",
-            "When you tick a reminder off, a bar “Ticked off: …” with an “Undo” button shows for 5 seconds at the bottom. Press Undo and the reminder comes back as it was.",
-            "If you paused all nudges in Settings, a line “Nudges are paused until …” (or “Nudges are off.”) with a “Turn on” button stands at the top of the list.",
+        Part(title: "The Reminders screen", tint: .orange, picture: "guide-reminders", marked: 5, lines: [
+            "“Waiting for you” (orange) holds what is nudging you now; Today, Tomorrow and Later follow.",
+            "Tap the circle or the title to tick a reminder off, with Undo for 5 seconds.",
+            "Tap the time or the pencil to change the reminder.",
+            "Tap the round orange plus for a new reminder, or hold it and say the reminder.",
+            "The green ring counts what you ticked off today; tap it to see Done.",
+            "A repeating reminder stands in a frame of the colour you gave it.",
         ]),
-        Part(title: "One row", text: [
-            "Tap anywhere on the circle, the title or the small grey line, which is most of the row, and the reminder is done. You feel a short, happy buzz, and the circle turns into a green tick. The title is not struck through. Then the reminder leaves the list.",
-            "In the middle are the title and a small grey line. A waiting reminder says, for example, “Nudging every 5 min · 3rd nudge”. Other ones say how they repeat (“Every day”, “Every Thursday”) or “Nudge every 10 min”. A reminder with a note shows the note in small letters under the title. A repeating one counted from when you tick it says, for example, “3 days after done”. One paused over the weekend says “Paused for the weekend”. One that has stopped nudging for today says “Stopped nudging at 18:00”. A paused reminder says “Paused until tomorrow 08:00” (or, for example, “Paused until Mon 23 Nov, 08:00”), with a small purple pause mark, two short upright lines, in place of the bell or the repeat mark. Ticking it off works as always.",
-            "On the right is the time, with a small pencil under it. Tap the time or the pencil to change the reminder.",
-            "A repeating reminder with a colour stands in a frame of that colour, with a faint tint of it inside. A thin bar in that colour sits at the left of the row, and its tick circle and its small repeat mark have the colour too. A one-off reminder never shows a colour.",
-            "Swipe a row to the left and you find: Delete; “Later”, a quick move to In 15 minutes, In 1 hour, Tonight 19:00 or Tomorrow 08:00; and the purple “Pause” button, which offers “Until tomorrow 08:00”, “Weekend” and “Pick a day…” (that opens the reminder’s page). A paused reminder offers “Nudge again now” there instead. Swipe a row to the right to tick it off (green “Done”); a repeating one also shows a grey “Skip” there.",
-            "Press and hold a row that has a shortcut for half a second. You feel a short buzz, and its shortcut runs. If “Tick off when it runs” is on for that reminder, it is ticked off at the same moment. A row that has a call or a link does that when you press and hold it (see “Calling or opening a link”). A row with neither does nothing when you press and hold it.",
+        Part(title: "Swiping a row", tint: .orange, picture: "guide-row", marked: 3, lines: [
+            "Later moves it to In 15 minutes, In 1 hour, Tonight 19:00 or Tomorrow 08:00.",
+            "Pause stops its nudges until tomorrow, over the weekend or until a day you pick.",
+            "Delete removes the reminder.",
+            "Swipe a row to the right for the green Done, and on a repeating one the grey Skip.",
+            "Press and hold a row to run its shortcut, make its call or open its link.",
         ]),
-        Part(title: "Making and changing a reminder", text: [
-            "Press the round orange plus. Type what it is. Then choose when.",
-            "Quick buttons: In 10 min, In 1 hour, This evening (19:00) and Tomorrow 8:00. If it is already past 19:00, “This evening” becomes “Tomorrow evening”.",
-            "Or choose it yourself: the day (Today, Tomorrow, or Pick a day with a calendar), the hour from a grid (06:00 to 21:00), and the minutes (:00, :15, :30, :45).",
-            "Repeat is a row of chips: Never, Daily, Weekly, Monthly, On days, Hours, Days. “On days” shows seven buttons, M T W T F S S: tap the days you want. The chips “Weekdays” and “Weekend” pick them all at once. “Hours” repeats every few hours (1 to 12). “Days” repeats every few days (1 to 30). Under the chips there is a switch “Count from when I tick it off”: the next time is counted from the moment you did it, not from the old time. Water the plants 3 days after you last did it, and the row says “3 days after done”.",
-            "When it repeats, a row of colour dots appears under Repeat: “no colour” (a crossed circle) and Red, Orange, Yellow, Green, Teal, Blue, Purple and Pink. Tap one and it gets a ring. Nudge me every: 1, 5, 10, 15, 30 or 60 minutes.",
-            "Note: a few extra words. They show under the title on the list and in the nudge.",
-            "Sound: each reminder can have its own sound for nudges: iPhone (the usual one), Chime, Bell, Marimba, Pop, Rise or Knock. Tap one to hear it.",
-            "Stop nudging at: choose a time, for example 18:00. After that time on its day there are no more nudges. The reminder stays on the list, and its row says “Stopped nudging at 18:00”.",
-            "Start at a place, Call or open a link: see their own parts below.",
-            "Shortcut: under “Nudge me every” you can type the name of one Apple Shortcut, or press the purple “Pick” button next to the field and choose it from a list. It is optional. Once you have typed a name, a small “Try it” button appears next to the field and runs the shortcut right away.",
-            "Under the field is the switch “Tick off when it runs”. It is on at first. Under it a small line says “Press and hold the nudge or the row to run it.”",
-            "Pause nudges: a choice row On, Tomorrow, Weekend, Pick a day. Tomorrow means no nudges for this reminder until tomorrow at 08:00. Weekend means no nudges on Saturday and Sunday: from Saturday 00:00 (or from now, if it is already the weekend) until Monday 08:00. Pick a day opens a calendar, and the nudges come back on that day at 08:00. A small line under it says when the nudges come back. Cancel drops the choice, Save keeps it.",
-            "Cancel leaves without saving. Save keeps it. When you change an existing reminder, a Delete button is there too.",
+        Part(title: "A new reminder", tint: .blue, picture: "guide-new", marked: 5, lines: [
+            "Type what to remind you of.",
+            "Quick times: In 10 min, In 1 hour, This evening or Tomorrow 8:00.",
+            "Or pick the day: Today, Tomorrow or a day in the calendar.",
+            "Then tap the hour, and the minutes under it.",
+            "This blue line says when it starts nudging.",
+            "Cancel leaves without saving, Save keeps it.",
         ]),
-        Part(title: "How the nudging works", text: [
-            "At the time you chose, your iPhone shows a message, also on the lock screen. The first nudge comes at that exact time. After that it nudges again every few minutes, as often as you chose, until you tick it off. The message says, for example, “Since 08:00 · 3rd nudge”.",
-            "On the row, the nudge count grows by itself while you look at it.",
-            "Louder when ignored: with the switch “Nudge more often when I don’t react” on (it is on at first), the nudges get more insistent. From the 4th nudge they come twice as often, but never closer than 1 minute, and with a stronger sound. Switch it off in Settings if you like them even.",
-            "Quiet hours: in Settings you can choose hours with no nudges, for example 22:00 to 07:00. Whatever is still waiting nudges you when the quiet hours end.",
-            "You can pause one reminder (see “Making and changing a reminder”) or all of them (see Settings). While it is paused it does not nudge you. Nothing is lost: a pause never moves a reminder or ticks it off, and when the pause ends the nudges simply start again, at 08:00 on the day you chose (for the weekend: Monday 08:00).",
+        Part(title: "Repeat and colour", tint: .blue, picture: "guide-repeat", marked: 4, lines: [
+            "Repeat: Never, Daily, Weekly, Monthly, or every few hours or days.",
+            "On days lets you tap the weekdays you want.",
+            "Count from when I tick it off: the next time counts from when you did it.",
+            "A repeating reminder can wear a colour; the crossed circle means none.",
         ]),
-        Part(title: "Answering a nudge", text: [
-            "Press and hold the message. Buttons appear: Done and three “later” buttons. At first they are In 10 minutes, In 1 hour and This evening; you can choose which three in Settings. If the reminder has a shortcut, the first button is “Run: ” and the name of the shortcut, before all the others. If it has a call or a link, the first button is “Call Anna” or “Open link”. Late in the day, “This evening” turns into “Tomorrow morning, 08:00”. The note of the reminder shows in the message too.",
-            "Done ticks it off at once. You do not even have to open the app. “Run” also ticks it off when “Tick off when it runs” is on for that reminder. The other buttons move the reminder to a later time, and the nudges start again from there.",
+        Part(title: "How it nudges", tint: .purple, picture: "guide-nudging", marked: 4, lines: [
+            "Nudge me every: how often it nudges you until you tick it off.",
+            "Nudge more often when I don’t react: from the 4th nudge, twice as often and louder.",
+            "Sound: each reminder can have its own; tap one to hear it.",
+            "Stop nudging at: no more nudges after that time on its day.",
+            "The first nudge comes right at the time, also on the lock screen.",
         ]),
-        Part(title: "Running a shortcut", text: [
-            "Every reminder can hold the name of one Apple Shortcut. Example: you have a shortcut that calls Andreas Bjurling. Make a reminder “Call Andreas”, and in the Shortcut field type its name: Call Andreas Bjurling.",
-            "The name must be the same as in the Shortcuts app, with the same capitals and the same spaces. If it is not, the Shortcuts app says it cannot find it. Press “Try it” once to check.",
-            "When the reminder nudges you, press and hold the message and press “Run: Call Andreas Bjurling”. Persistent opens for a moment and hands over to the Shortcuts app, which runs the shortcut. Here it starts the phone call.",
-            "Or open the app and press and hold the row on the Reminders screen. You feel a short buzz, and the shortcut runs.",
-            "“Tick off when it runs” is a switch on the edit screen, under the Shortcut field. It is on at first, also for reminders that already had a shortcut. While it is on, running the shortcut ticks the reminder off at the same moment, with the short happy buzz. It goes to Done (where “Bring back” undoes it), a repeating one moves on to its next time, and the nudges stop.",
-            "Switch it off if you want the reminder to stay. Then the shortcut runs and the reminder keeps nudging you until you tick it off yourself, for example after the call.",
+        Part(title: "Pause, shortcut, note and link", tint: .purple, picture: "guide-extras", marked: 5, lines: [
+            "Pause nudges: Tomorrow, Weekend or a day you pick, back at 08:00.",
+            "Shortcut: type the name of an Apple Shortcut or tap Pick; Try it runs it once.",
+            "Tick off when it runs: running the shortcut also ticks the reminder off.",
+            "Note: a few words that show on the list and in the nudge.",
+            "Call or open: a contact or number to call, or a web address to open.",
         ]),
-        Part(title: "Shortcuts", text: [
-            "You can type the name of a shortcut, or pick it from a list. Next to the Shortcut field is a purple “Pick” button. It opens “Your shortcuts”: the names of all your shortcuts, with a search field at the top. Tap one and it goes into the field.",
-            "An iPhone app cannot look at your shortcuts by itself. So a small helper shortcut called “AMS Persistent Reminder Helper” does it for the app. You set it up once.",
-            "The first time, the list page says so and shows two steps. Step 1, “Add the helper”: the iPhone's share list opens. Choose Shortcuts in it, then press “Add Shortcut”. If “AMS Persistent Reminder Helper” is already in your Shortcuts app (it comes over by itself from your Mac), skip this step. Step 2, “Load my shortcuts”: it runs the helper. The Shortcuts app flashes up for a moment and comes back with your list.",
-            "The first time it runs, your iPhone may ask whether “AMS Persistent Reminder Helper” may open Persistent. Answer Allow, or Always Allow.",
-            "Your list is kept on the iPhone. After you make new shortcuts, press “Load again” at the bottom of the list page, or in Settings › Shortcuts › Your shortcuts. It runs the helper shortcut, the Shortcuts app flashes up for a moment, and it comes back with the new list. The helper itself does not show up in the list.",
+        Part(title: "Your shortcuts", tint: .purple, picture: "guide-shortcuts", marked: 2, lines: [
+            "Tap a shortcut to put it on the reminder, or search for it at the bottom.",
+            "Load again fetches the list after you make new shortcuts.",
+            "An iPhone app cannot see your shortcuts, so the helper “AMS Persistent Reminder Helper” reads them.",
+            "The first time, add the helper, then tap Load my shortcuts; answer Allow if the iPhone asks.",
         ]),
-        Part(title: "Speaking a new reminder", text: [
-            "Press and hold the round orange plus and say it, for example “Call Andreas tomorrow at 3”. Let go, and the New reminder page opens, filled in with your words and the time. Check it and press Save.",
-            "It understands: at 3, at 3 pm, at 15:30, half past 4, in 20 minutes, in 2 hours, tomorrow, tonight or this evening (19:00), tomorrow morning (08:00), and the names of the weekdays.",
-            "If nothing was heard, it says “I didn’t catch that”. The first time, your iPhone asks to use the microphone and speech recognition. A short tap on the plus still opens an empty page.",
+        Part(title: "Starting at a place", tint: .blue, picture: "guide-place", marked: 5, lines: [
+            "Switch on Start at a place, and the day and the hour go away.",
+            "Name the place, then tap Use where I am now.",
+            "The map shows the place and its circle.",
+            "Choose how close: 100, 200 or 500 metres.",
+            "Choose When I arrive or When I leave.",
+            "It nudges even while the app is closed, so allow location Always.",
         ]),
-        Part(title: "Starting at a place", text: [
-            "“Start at a place” on a reminder: give the place a name (Home), press “Use where I am now”, and check it on the small map. Choose how close you must be: 100, 200 or 500 metres. Then choose “When I arrive” or “When I leave”.",
-            "The reminder starts nudging when you get there, even while the app is closed. For that your iPhone must allow location “Always” for the app; it asks you.",
-            "Such reminders stand in their own group “At a place”, and the row says, for example, “When you arrive at Home”.",
+        Part(title: "Answering a nudge", tint: .purple, lines: [
+            "Press and hold a nudge for its buttons: Done and three later times.",
+            "Done ticks it off without opening the app.",
+            "A shortcut, a call or a link comes first, for example “Run: Coffee timer”.",
         ]),
-        Part(title: "Calling or opening a link", text: [
-            "On a reminder you can choose “Call” and pick a contact or type a number, or “Link” and type a web address.",
-            "Press and hold the row to do it. On a nudge, the first button says “Call Anna” or “Open link”. Your iPhone asks once to look at your contacts if you pick one.",
+        Part(title: "Speaking a new reminder", tint: .orange, lines: [
+            "Hold the round plus, say “Call Sam tomorrow at 3” and let go.",
+            "The new page opens filled in; check it and tap Save.",
+            "It understands at 3, half past 4, in 20 minutes, tomorrow, tonight and the weekdays.",
         ]),
-        Part(title: "Ticking off and repeating", text: [
-            "A reminder with Repeat set to Never leaves the list when you tick it (and it shows no colour; if you switch a coloured reminder to Never, the colour is kept and comes back when it repeats again). A repeating one moves on to its next day, week or month, and starts nudging again then.",
-            "A monthly reminder on the 31st goes to the last day of a short month, and then comes back to the 31st.",
-            "A reminder set to “On days” goes to the next day you chose. “Hours” and “Days” move on by that many hours or days. With “Count from when I tick it off” the next time is counted from the moment you ticked it.",
-            "Skip this time: swipe a repeating reminder to the right and press the grey “Skip” beside “Done”. It moves to its next time without being done. In Done it shows “Skipped”, and it counts neither as done nor as late.",
+        Part(title: "Done", tint: .green, picture: "guide-done", lines: [
+            "The ring shows how many of today’s reminders you ticked off.",
+            "Each line says On time, After 3 nudges or Skipped.",
+            "Ticked one by mistake? Swipe it left and tap Bring back.",
+            "Lines older than 30 days go away by themselves.",
         ]),
-        Part(title: "A gentle limit", text: [
-            "Your iPhone lets an app plan only about 60 nudges ahead. The app plans the earliest ones first, across all your reminders, and opens each time you use it to top them up.",
-            "So if a reminder has been left for many hours, it may go quiet until you open the app again. Opening the app wakes it up. Ticking things off keeps this simple.",
+        Part(title: "Settings", tint: .purple, picture: "guide-settings", marked: 2, lines: [
+            "Done: everything you ticked off, today and before.",
+            "Pause all nudges: Tomorrow, Weekend, a day you pick, or Off.",
+            "Nudge me every sets what a new reminder starts with.",
+            "Quiet hours: no nudges in between, for example 22:00 to 07:00.",
         ]),
-        Part(title: "Done", text: [
-            "Settings › Done lists what you ticked off. At the top a green ring says, for example, “Nice work! 4 of 5 done today”.",
-            "Below you find today and earlier days. Each line says “On time” or, for example, “After 3 nudges”, or “Skipped” if you skipped it.",
-            "Ticked something by mistake? Swipe it to the left and press “Bring back”. It returns with the time it had.",
-            "Lines older than 30 days are tidied away by themselves.",
+        Part(title: "Keep it safe", tint: .blue, picture: "guide-settings-safe", marked: 3, lines: [
+            "Keep a copy in iCloud brings your list back on a new iPhone.",
+            "Bring back from iCloud puts that copy back, after a safety copy of your list.",
+            "Save a copy makes a file in Files, and Bring back a copy reads one.",
+            "Later buttons on a nudge (at the top): pick the three times your nudges offer.",
+            "The app also keeps a safety copy every day, for 7 days.",
         ]),
-        Part(title: "Settings, and your data", text: [
-            "Nudge me every: the choice that a new reminder starts with. At first it is 5 minutes. Each reminder can still have its own.",
-            "“Pause all nudges” is a choice row: On, Tomorrow, Weekend, Pick a day, Off. Tomorrow and Pick a day pause the nudges of every reminder at once, and they come back by themselves at 08:00 on that day. Weekend pauses them on Saturday and Sunday, until Monday 08:00. Off means no nudges until you switch them On again. A small line under the row says when they come back. Your reminders stay in the list all the time. If your iPhone itself does not let the app nudge you, the row shows a “Turn on” button that opens the iPhone’s settings for the app. While all nudges are paused, the Reminders screen says so too, with a “Turn on” button.",
-            "The Settings title is purple, like the Settings mark at the bottom right.",
-            "“Nudge more often when I don’t react”: a switch, on at first. From the 4th nudge they come twice as often, with a stronger sound.",
-            "Quiet hours: choose a start and an end, for example 22:00 and 07:00. No nudges in between; what is still waiting nudges when they end.",
-            "Choose the “later” buttons: pick 3 of 5 min, 10 min, 15 min, 30 min, 1 hour, 2 hours and This evening. At first: 10 min, 1 hour, This evening. They are the buttons on a nudge.",
-            "Shortcuts (purple heading): “Your shortcuts” says how many are loaded, for example “37 loaded”, or “None yet”. It opens the list page, where you can load them or load them again.",
-            "How it works is this guide. What’s new lists every version. The version number stands at the bottom.",
-            "Your reminders live on this iPhone. Once a day the app keeps a safety copy of your list, and keeps the last 7 days.",
-            "Keep it safe (Settings): “Keep a copy in iCloud” keeps a copy of your list in your iCloud, so it comes back on a new iPhone by itself. It says when it was last saved. “Bring back from iCloud…” puts that copy back; your current list is kept as a safety copy first.",
-            "“Save a copy…” makes a file in Files. “Bring back a copy…” reads such a file; again, your current list is kept as a safety copy first.",
+        Part(title: "A gentle limit", tint: .purple, lines: [
+            "Your iPhone lets an app plan about 60 nudges ahead.",
+            "A reminder left for many hours may go quiet; opening the app wakes it up.",
         ]),
-        Part(title: "Signs in this app", text: [
-            "Round orange button with a white plus: make a new reminder.",
-            "Round green button with a green ring and a number: how many you have done today. Tap it to open Done.",
-            "Empty circle at the left of a row: not done yet. Tap it and it turns into a green tick.",
-            "Green tick: done. In a row it shows for a moment before the reminder leaves; in Done it marks what you ticked off.",
-            "Orange: the time has come and the reminder is nudging you. The circle, the small bell and the grey line turn orange, and the group “Waiting for you” is orange. The title Persistent Reminders and the bell at the bottom are orange too.",
-            "Small circling arrows beside the grey line: the reminder repeats.",
-            "Small purple pause mark (two short upright lines) beside the grey line: this reminder is paused and does not nudge you until the time the line names. Purple is also the colour of the Pause button and of “Pause nudges”.",
-            "A colour (frame, thin bar at the left, circle and repeat mark): the colour you gave a repeating reminder. A crossed circle in the colour row means no colour.",
+        Part(title: "Signs in this app", tint: .orange, lines: [
+            "Round orange button with a white plus: make a new reminder, or hold it to speak one.",
+            "Round green button with a ring and a number: how many you ticked off today.",
+            "Empty circle at the left of a row: not done yet.",
+            "Green tick: done.",
+            "Orange: the time has come and the reminder is nudging you.",
+            "Small circling arrows: the reminder repeats.",
+            "Small purple pause mark (two short upright lines): the reminder is paused until the time its line names.",
+            "Colour frame, bar, circle and repeat mark: the colour you gave a repeating reminder.",
+            "Crossed circle in the colour row: no colour.",
             "Ring around a colour dot: the colour you chose.",
-            "Small pencil under the time: tap the time or the pencil to change the reminder.",
-            "Purple play mark: a shortcut. It stands beside the shortcut hint on the edit screen, in front of each name in “Your shortcuts” and at the Shortcuts row in Settings. Purple is also the colour of the Settings heading and the Settings mark at the bottom right. Purple also means nudges and pausing them: the pause mark, the Pause button and the Nudges row.",
-            "Small blue map mark beside the grey line and at the group “At a place”: the reminder starts when you arrive at or leave a place.",
-            "Purple pause mark with the words “Paused for the weekend”: no nudges on Saturday and Sunday. “Stopped nudging at 18:00” (grey): its stop time has passed for today; the reminder stays on the list.",
-            "“Skipped” in Done: you skipped that time of a repeating reminder. It counts neither as done nor as late.",
-            "Caption “Hold to speak” beside the plus: press and hold the plus to say a reminder. The bar “Ticked off: …” with “Undo”: press Undo within 5 seconds to bring it back.",
-            "Swipe a row to the left: purple “Pause” and blue “Later” (move it to a later time). Swipe it to the right: green “Done” and, on a repeating one, grey “Skip” (skip this time).",
-            "A filled chip (blue on the reminder page, purple in Settings): the one you chose. In “Later buttons on a nudge” the three filled chips are the buttons your nudges show.",
-            "Teal cloud: “Keep it safe” in Settings — the iCloud copy and the copy files.",
+            "Small pencil under the time: change the reminder.",
+            "Purple play mark: a shortcut.",
+            "Purple: Settings, nudges and pausing them.",
+            "Small blue map mark: the reminder starts at a place.",
+            "Grey “Stopped nudging at 18:00”: its stop time has passed for today.",
+            "“Skipped” in Done: you skipped that time of a repeating reminder.",
+            "Bar “Ticked off: …” with Undo: tap Undo within 5 seconds to bring it back.",
+            "Filled chip (blue on a reminder, purple in Settings): the one you chose.",
+            "Teal cloud: Keep it safe — the iCloud copy and the copy files.",
             "Blue: the Today group.",
+            "Black circle with a number (white by night), here in How it works: points to the line with the same number.",
         ]),
     ]
 
     static let news: [Release] = [
+        Release(version: "0.6", date: "15 Dec 2026", items: [
+            "New: How it works is now a picture guide. Before: 16 parts of words only, 0 pictures, about 3,500 words. Now: 16 parts, 11 of them with a picture of the real screen, and about 1,000 words.",
+            "New: the pictures follow your iPhone’s look, by day and by night, and show invented reminders only.",
+            "New: busy pictures carry black numbered circles (white by night), 38 in all; the line with the same number says what that spot does.",
+            "New: tap a picture to see it bigger, with its lines under it; pinch or double-tap to zoom, and Done closes it.",
+            "New: each line is one short sentence; parts without a screen of their own (Answering a nudge, Speaking a new reminder, A gentle limit) keep a few lines only.",
+            "New: the first line of How it works opens the course “Persistent Reminder Tour”, a practice screen in the browser.",
+            "Changed: the parts are now What this app is, The Reminders screen, Swiping a row, A new reminder, Repeat and colour, How it nudges, Pause, shortcut, note and link, Your shortcuts, Starting at a place, Answering a nudge, Speaking a new reminder, Done, Settings, Keep it safe, A gentle limit and Signs in this app.",
+            "Changed: “Signs in this app” has 21 signs (was 19), now one short line each, and gains the numbered circle; the hold-to-speak plus and the Undo bar now have a line each.",
+            "Good to know: every detail the old long guide gave is kept in the app’s written specification. Your reminders and settings are untouched; nothing else changed.",
+        ]),
         Release(version: "0.5.2", date: "20 Nov 2026", items: [
             "Changed: the helper shortcut that reads your shortcut names for the “Pick” list is renamed. It was “AMS Reminder List”, now it is “AMS Persistent Reminder Helper”, so its name says which app it belongs to. The app runs it under the new name, and the file offered in “1. Add the helper” is the renamed one.",
             "Good to know: the new helper is already in the Shortcuts app on your Mac and comes over to your iPhone by itself. The old “AMS Reminder List” is not shown in the list any more and you can delete it in the Shortcuts app. Names you already loaded stay.",

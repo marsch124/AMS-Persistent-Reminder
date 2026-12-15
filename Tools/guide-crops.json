@@ -1,0 +1,102 @@
+{
+  "reminders": {
+    "top": 52,
+    "bottom": 772
+  },
+  "row": {
+    "top": 268,
+    "bottom": 448
+  },
+  "new": {
+    "top": 136,
+    "bottom": 618,
+    "points": {
+      "summary": [
+        150,
+        602,
+        0,
+        0
+      ]
+    }
+  },
+  "repeat": {
+    "top": 135,
+    "bottom": 374,
+    "points": {
+      "after": [
+        312,
+        266,
+        0,
+        0
+      ]
+    }
+  },
+  "nudging": {
+    "top": 380,
+    "bottom": 762,
+    "points": {
+      "every": [
+        16,
+        415,
+        0,
+        0
+      ],
+      "sound": [
+        92,
+        561,
+        0,
+        0
+      ]
+    }
+  },
+  "extras": {
+    "top": 215,
+    "bottom": 832,
+    "points": {
+      "pause": [
+        16,
+        252,
+        0,
+        0
+      ],
+      "pick": [
+        323,
+        382,
+        0,
+        0
+      ],
+      "tick": [
+        16,
+        438,
+        0,
+        0
+      ],
+      "note": [
+        362,
+        570,
+        0,
+        0
+      ]
+    }
+  },
+  "shortcuts": {
+    "top": 72,
+    "bottom": 548
+  },
+  "place": {
+    "top": 140,
+    "bottom": 615
+  },
+  "done": {
+    "top": 52,
+    "bottom": 525
+  },
+  "settings": {
+    "top": 52,
+    "bottom": 782
+  },
+  "settings-safe": {
+    "top": 105,
+    "bottom": 612
+  }
+}

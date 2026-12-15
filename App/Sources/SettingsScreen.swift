@@ -244,20 +244,144 @@ struct DoneScreen: View {
     }
 }
 
+/// How it works (0.6): the course line, then each part as one picture of the real screen and a few short lines.
 struct GuideView: View {
+    @State private var big: Guide.Part?
+
     var body: some View {
         List {
+            Section {
+                Link(destination: Guide.courseURL) {
+                    HStack(spacing: 12) {
+                        AppMarkView(.question, size: 24, colour: Theme.blue)
+                        Text("Course: learn it with a practice screen").font(.body.weight(.semibold)).foregroundStyle(Theme.blue)
+                    }
+                }
+                .accessibilityIdentifier("guide-course")
+            }
             ForEach(Guide.guide) { part in
                 Section {
-                    ForEach(part.text, id: \.self) { Text($0).font(.subheadline) }
+                    if let p = part.picture {
+                        Button { big = part } label: {
+                            VStack(spacing: 6) {
+                                GuidePictureView(name: p, maxHeight: 340)
+                                Text("Tap to see it bigger")
+                                    .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                                    .padding(.horizontal, 9).padding(.vertical, 3)
+                                    .background(Color(.tertiarySystemFill), in: Capsule())
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Picture of \(part.title). Tap to see it bigger.")
+                        .accessibilityIdentifier("guide-picture-\(p.replacingOccurrences(of: "guide-", with: ""))")
+                    }
+                    GuideLines(part: part)
                 } header: {
-                    Text(part.title).foregroundStyle(Theme.blue)
+                    Text(part.title).foregroundStyle(part.colour)
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
+        .environment(\.defaultMinListRowHeight, 24)
         .navigationTitle("How it works")
         .accessibilityIdentifier("guide")
+        .sheet(item: $big) { part in GuideViewer(part: part) }
+    }
+}
+
+extension Guide.Part {
+    var colour: Color {
+        switch tint {
+        case .orange: return Theme.orange
+        case .blue: return Theme.blue
+        case .purple: return Theme.purple
+        case .green: return Theme.green
+        }
+    }
+}
+
+/// One guide picture: day or night follows the phone (the asset holds both).
+struct GuidePictureView: View {
+    let name: String
+    var maxHeight: CGFloat? = nil
+
+    var body: some View {
+        Image(name).resizable().scaledToFit()
+            .frame(maxHeight: maxHeight)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color(.separator), lineWidth: 0.5))
+            .accessibilityHidden(true)
+    }
+}
+
+/// A part's lines; the first `marked` ones start with the number of their circle in the picture.
+struct GuideLines: View {
+    let part: Guide.Part
+
+    var body: some View {
+        ForEach(Array(part.lines.enumerated()), id: \.offset) { i, line in
+            HStack(alignment: .firstTextBaseline, spacing: 9) {
+                if i < part.marked {
+                    GuideNumber(n: i + 1)
+                } else {
+                    Circle().fill(part.colour).frame(width: 6, height: 6).frame(width: 20)
+                }
+                Text(line).font(.subheadline)
+            }
+            // Compact: each line as tall as its words.
+            .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
+            .listRowSeparator(.hidden)
+        }
+    }
+}
+
+/// The numbered circle beside a line: black by day, white by night, like the circles in the pictures.
+struct GuideNumber: View {
+    let n: Int
+    var body: some View {
+        Text("\(n)").font(.caption.bold()).monospacedDigit()
+            .foregroundStyle(Color(.systemBackground))
+            .frame(width: 20, height: 20)
+            .background(Color.primary, in: Circle())
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
+            .accessibilityLabel("Number \(n)")
+    }
+}
+
+/// The bigger view of one part: its picture as wide as the screen (pinch to zoom), its lines, and Done.
+struct GuideViewer: View {
+    let part: Guide.Part
+    @Environment(\.dismiss) private var dismiss
+    @State private var zoom: CGFloat = 1
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let p = part.picture {
+                    Section {
+                        GuidePictureView(name: p)
+                            .scaleEffect(zoom)
+                            .gesture(MagnifyGesture().onChanged { zoom = min(3, max(1, $0.magnification)) }.onEnded { _ in withAnimation { zoom = 1 } })
+                            .onTapGesture(count: 2) { withAnimation { zoom = zoom > 1 ? 1 : 2 } }
+                            .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                    }
+                }
+                Section { GuideLines(part: part) }
+            }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(.compact)
+            .navigationTitle(part.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("guide-viewer-done")
+                }
+            }
+        }
     }
 }
 
