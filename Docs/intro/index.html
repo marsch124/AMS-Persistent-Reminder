@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Persistent Reminder Tour: chapter rail on the left, coach card + a pretend iPhone on the right. Same engine as the other AMS tours.
-   Written for AMS Persistent Reminder 0.5.2. Update this tour in the release that changes a taught screen.
+   Written for AMS Persistent Reminder 0.6. Update this tour in the release that changes a taught screen.
    Every pretend-screen class starts with pr- so it can never clash with the engine's own classes. */
 :root {
   --bg: #F6F4F2; --panel: #FFFFFF; --fg: #26201D; --muted: #6C625C; --line: #E8E1DC;
@@ -160,6 +160,17 @@ svg.g { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: rou
 .pr-set { display: flex; align-items: center; gap: 10px; background: var(--pcard); padding: 11px 12px; border-top: 1px solid var(--pline); font-size: 15px; cursor: pointer; border-left: 0; border-right: 0; border-bottom: 0; width: 100%; text-align: left }
 .pr-set:first-child { border-top: 0 } .pr-set .sp { flex: 1 } .pr-set .v { color: var(--pmuted) }
 .pr-st { font-size: 13px; font-weight: 700; margin: 14px 6px 4px }
+.pr-num { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--pfg); color: var(--pbg); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center }
+.pr-gl { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin: 5px 4px } .pr-gl i { flex: none; width: 6px; height: 6px; border-radius: 50%; margin: 6px 6px 0 6px }
+.pr-gh2 { font-size: 13px; font-weight: 700; margin: 14px 4px 3px }
+.pr-gcourse { display: flex; align-items: center; gap: 10px; background: var(--pcard); border-radius: 12px; padding: 10px 12px; color: var(--bl); font-weight: 600; font-size: 14px }
+.pr-gpicbtn { display: block; width: 100%; border: 0; background: var(--pcard); border-radius: 12px; padding: 8px; cursor: pointer; text-align: center; color: inherit; font: inherit }
+.pr-gpic { position: relative; background: var(--pbg); border: .5px solid var(--pline); border-radius: 12px; padding: 10px 10px 8px; text-align: left; pointer-events: none }
+.pr-gpic .t { font-size: 17px; font-weight: 800; color: var(--or) } .pr-gpic .h { font-size: 10px; font-weight: 700; margin: 6px 0 2px }
+.pr-gpic .r { display: flex; align-items: center; gap: 6px; background: var(--pcard); border-radius: 8px; padding: 5px 7px; font-size: 11px; margin-bottom: 3px; position: relative }
+.pr-gpic .num { position: absolute }
+.pr-gcap { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600; color: var(--pmuted); background: var(--pfield); border-radius: 10px; padding: 2px 9px }
+.pr-sheet { position: absolute; inset: 0; z-index: 40; background: var(--pbg); overflow-y: auto; padding-bottom: 20px }
 .pr-pg { padding: 4px 4px 0 } .pr-pg h3 { margin: 12px 0 3px; font-size: 13px; color: var(--bl) } .pr-pg p { margin: 2px 0; font-size: 13px }
 /* done page */
 .pr-hero { display: flex; gap: 14px; align-items: center; background: var(--pcard); border-radius: 14px; padding: 12px 14px }
@@ -199,6 +210,7 @@ svg.g { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: rou
 /* ---------- Icons: simple hand-drawn line shapes, 24-pt grid, stroke 1.9, round ends, no fill. ---------- */
 const ICON = {
   bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0',
+  none: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z M6.3 17.7 17.7 6.3',
   plus: 'M12 5v14M5 12h14', pulse: 'M3.5 12h4l2-5 4 10 2-5h5',
   trophy: 'M7.5 3.5h9v5a4.5 4.5 0 0 1-9 0Z M7.5 5H4.5v1.5a3 3 0 0 0 3.3 3 M16.5 5h3v1.5a3 3 0 0 1-3.3 3 M12 13v3.5 M9.5 16.5h5l1 4h-7Z',
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1',
@@ -243,7 +255,7 @@ const clearTimers = () => { while (timers.length) clearTimeout(timers.pop()); };
 const scene = set;
 
 const TOUR_TITLE = 'Persistent Reminder Tour', TOUR_SUB = 'Learn the app in about 12 minutes', KEY = 'persistentreminder';
-const RAILNOTE = 'Practice copy, nothing changes in your real app. Written for AMS Persistent Reminder 0.5.2.';
+const RAILNOTE = 'Practice copy, nothing changes in your real app. Written for AMS Persistent Reminder 0.6.';
 const FINAL_ICON = 'phone', FINAL_LABEL = 'Now on your iPhone', FINISH_TITLE = 'Now on your iPhone';
 const brandHTML = () => `<span class="logo">${icon('bell')}</span>`;
 
@@ -288,7 +300,7 @@ function editHTML() {
   const e = S.edit, ep = e.repeat;
   const quick = [['q10', 'In 10 min'], ['q1h', 'In 1 hour'], ['qev', 'This evening'], ['qtm', 'Tomorrow 8:00']];
   const hrs = Array.from({ length: 16 }, (_, i) => `<span class="${e.quick === 'qev' && i + 6 === 19 ? 'on' : ''}">${String(i + 6).padStart(2, '0')}</span>`).join('');
-  const dots = `<button class="pr-dot ${!e.colour ? 'on' : ''}" style="--dc:var(--pfield)" data-act="col" data-id="none" data-t="col-none" aria-label="no colour">${g('circle', 14, '', 1.6)}</button>` + Object.keys(COLS).map(n => `<button class="pr-dot ${e.colour === n ? 'on' : ''}" style="--dc:${COLS[n]}" data-act="col" data-id="${n}" data-t="col-${n}" aria-label="${n}"></button>`).join('');
+  const dots = `<button class="pr-dot ${!e.colour ? 'on' : ''}" style="--dc:var(--pfield)" data-act="col" data-id="none" data-t="col-none" aria-label="no colour">${g('none', 14, '', 1.6)}</button>` + Object.keys(COLS).map(n => `<button class="pr-dot ${e.colour === n ? 'on' : ''}" style="--dc:${COLS[n]}" data-act="col" data-id="${n}" data-t="col-${n}" aria-label="${n}"></button>`).join('');
   return `<div class="pr-nav"><button class="pr-cancel" data-act="cancel" data-t="cancel">Cancel</button><b>${S.editId ? 'Change reminder' : 'New reminder'}</b><button class="pr-save" data-act="save" data-t="save">Save</button></div>
   <div class="pr-scr" data-keep style="top:78px;padding-bottom:30px;bottom:0">
     ${e.heard ? `<div class="pr-heard" data-t="heard">You said: “${esc(e.heard)}”</div>` : ''}
@@ -343,13 +355,36 @@ function settingsHTML() {
    <div class="pr-st" style="color:var(--teal)">Keep it safe</div><div class="pr-card"><div class="pr-set" style="cursor:default" data-t="cloud-row"><span style="color:var(--teal)">${g('cloud', 18)}</span><span class="sp">Keep a copy in iCloud</span><button class="pr-sw on" disabled></button></div></div>
    <div class="pr-card" style="margin-top:12px"><button class="pr-set" data-act="guide" data-t="set-guide"><span style="color:var(--bl)">${g('ques', 22)}</span><span class="sp">How it works</span></button>
     <button class="pr-set" data-act="news" data-t="set-news"><span style="color:var(--or)">${g('star', 22)}</span><span class="sp">What's new</span></button></div>
-   <div class="pr-small" style="text-align:center;margin-top:8px" data-t="version">AMS Persistent Reminder 0.5.2</div></div>`;
+   <div class="pr-small" style="text-align:center;margin-top:8px" data-t="version">AMS Persistent Reminder 0.6</div></div>`;
 }
-const GUIDE_PARTS = ['What this app is', 'The Reminders screen', 'One row', 'Making and changing a reminder', 'How the nudging works', 'Answering a nudge', 'Running a shortcut', 'Speaking a new reminder', 'Ticking off and repeating', 'Done', 'Signs in this app'];
+const GUIDE_PARTS = [['What this app is', 'or'], ['The Reminders screen', 'or'], ['Swiping a row', 'or'], ['A new reminder', 'bl'], ['Repeat and colour', 'bl'], ['How it nudges', 'pu'], ['Pause, shortcut, note and link', 'pu'], ['Your shortcuts', 'pu'], ['Starting at a place', 'bl'], ['Answering a nudge', 'pu'], ['Speaking a new reminder', 'or'], ['Done', 'gr'], ['Settings', 'pu'], ['Keep it safe', 'bl'], ['A gentle limit', 'pu'], ['Signs in this app', 'or']];
+const REM_LINES = ['“Waiting for you” (orange) holds what is nudging you now; Today, Tomorrow and Later follow.', 'Tap the circle or the title to tick a reminder off, with Undo for 5 seconds.', 'Tap the time or the pencil to change the reminder.', 'Tap the round orange plus for a new reminder, or hold it and say the reminder.', 'The green ring counts what you ticked off today; tap it to see Done.', 'A repeating reminder stands in a frame of the colour you gave it.'];
+const numc = (n, t) => `<span class="pr-num" ${t ? `data-t="${t}"` : ''}>${n}</span>`;
+function gLines(lines, marked, colr) { return lines.map((l, i) => `<div class="pr-gl">${i < marked ? numc(i + 1, i === 0 ? 'guide-num' : '') : `<i style="background:${colr}"></i>`}<span>${l}</span></div>`).join(''); }
+function gPicture(big) {
+  const nm = (n, st) => `<span class="pr-num num" style="${st}">${n}</span>`;
+  return `<div class="pr-gpic" style="${big ? 'font-size:1.15em' : ''}"><div class="t">Persistent Reminders</div><div class="h" style="color:var(--or)">Waiting for you</div>
+    <div class="r" style="outline:1.5px solid var(--or)"><span style="color:var(--or)">${g('circle', 14, '', 1.7)}</span><b>Take the blue pills</b>${nm(1, 'left:-5px;top:-5px')}${nm(3, 'right:26px;top:-5px')}<span style="margin-left:auto;color:var(--pmuted)">08:00 ${g('pen', 10)}</span></div>
+    <div class="h" style="color:var(--bl)">Today</div><div class="r"><span style="color:var(--pmuted)">${g('circle', 14, '', 1.7)}</span><b>Call the dentist</b><span style="margin-left:auto;color:var(--pmuted)">14:30</span></div>
+    <div class="r" style="outline:1.5px solid #24985D"><span style="color:#24985D">${g('circle', 14, '', 1.7)}</span><b>Water the plants</b>${nm(6, 'right:6px;top:-5px')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span style="position:relative;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--or);color:#fff">${g('plus', 14, '#fff', 2.6)}${nm(4, 'left:-7px;top:-7px')}</span><span style="position:relative;width:28px;height:28px;border-radius:50%;border:3px solid var(--gr);display:inline-grid;place-items:center;font-size:10px;font-weight:700">1${nm(5, 'right:-7px;top:-7px')}</span></div></div>`;
+}
+function bigHTML() {
+  if (!S.big) return '';
+  return `<div class="pr-sheet" data-t="sheet"><div class="pr-nav"><span style="width:50px"></span><b style="color:var(--or)">The Reminders screen</b><button class="pr-save" data-act="pic-close" data-t="pic-close">Done</button></div>
+    <div style="padding:4px 12px">${gPicture(true)}<div style="margin-top:8px">${gLines(REM_LINES, 5, 'var(--or)')}</div></div></div>`;
+}
 function pageHTML() {
   const news = S.screen === 'news';
+  const newsHtml = `<h3 style="color:var(--or)">0.6 · 15 Dec 2026</h3><p>New: How it works is now a picture guide. Before: 16 parts of words only, 0 pictures. Now: 16 parts, 11 of them with a picture of the real screen, and about 1,000 words.</p><p>New: tap a picture to see it bigger, with its lines under it; pinch or double-tap to zoom, and Done closes it.</p><h3 style="color:var(--or)">0.5.2 · 20 Nov 2026</h3><p>Changed: the helper shortcut for the “Pick” list is now called “AMS Persistent Reminder Helper”.</p><h3 style="color:var(--or)">0.5.1 · 20 Nov 2026</h3><p>Changed: the name under the icon is now “Persistent”.</p><h3 style="color:var(--or)">0.5 · 19 Nov 2026</h3><p>New: speak a new reminder, pause over the weekend, louder when ignored, quiet hours, skip this time …</p>`;
+  const guideHtml = `<div class="pr-gcourse">${g('ques', 22)}<span>Course: learn it with a practice screen</span></div>` + GUIDE_PARTS.map(([p, c], i) => {
+    const col = `var(--${c})`;
+    if (i === 0) return `<div class="pr-gh2" style="color:${col}">${p}</div>` + gLines(['It keeps nudging you about a reminder until you tick it off.', 'Type “persistent” in the iPhone search to find it.', 'Your list lives on this iPhone, with a copy in your iCloud.'], 0, col);
+    if (i === 1) return `<div class="pr-gh2" style="color:${col}">${p}</div><button class="pr-gpicbtn" data-act="guide-pic" data-t="guide-pic" aria-label="Picture of The Reminders screen. Tap to see it bigger.">${gPicture(false)}<span class="pr-gcap">Tap to see it bigger</span></button>${gLines(REM_LINES, 5, col)}`;
+    return `<div class="pr-gh2" style="color:${col}">${p}</div>`;
+  }).join('');
   return `<div class="pr-nav"><button class="pr-cancel" data-act="back" data-t="back">‹ Settings</button><b style="color:var(--fg)">${news ? "What's new" : 'How it works'}</b><span style="width:60px"></span></div>
-  <div class="pr-scr" data-keep style="top:78px;bottom:0"><div class="pr-pg" data-t="page">${news ? `<h3 style="color:var(--or)">0.5.2 · 20 Nov 2026</h3><p>Changed: the helper shortcut for the “Pick” list is now called “AMS Persistent Reminder Helper”.</p><h3 style="color:var(--or)">0.5.1 · 20 Nov 2026</h3><p>Changed: the name under the icon is now “Persistent”.</p><h3 style="color:var(--or)">0.5 · 19 Nov 2026</h3><p>New: speak a new reminder, pause over the weekend, louder when ignored, quiet hours, skip this time …</p>` : GUIDE_PARTS.map(p => `<h3>${p}</h3>`).join('')}</div></div>`;
+  <div class="pr-scr" data-keep style="top:78px;bottom:0"><div class="pr-pg" data-t="page">${news ? newsHtml : guideHtml}</div></div>`;
 }
 function tabBar() {
   return `<div class="pr-tabs"><button class="pr-tab a ${S.tab === 'rem' ? 'on' : ''}" data-act="tab-rem" data-t="tab-rem">${g('bell', 24)}Reminders</button><button class="pr-tab b ${S.tab === 'set' ? 'on' : ''}" data-act="tab-set" data-t="tab-set">${g('gear', 24)}Settings</button></div>`;
@@ -383,7 +418,7 @@ function renderStage() {
   else if (S.screen === 'done') body = doneHTML();
   else if (S.screen === 'guide' || S.screen === 'news') body = pageHTML();
   else body = (S.tab === 'rem' ? listHTML() : settingsHTML()) + tabBar();
-  st.innerHTML = `<div class="pr-sbar"><span>9:41</span><span>●●●</span></div>${body}${S.screen === 'list' && S.tab === 'rem' ? practiceHTML() : ''}${menuHTML()}${lockHTML()}${S.toast ? `<div class="pr-toast">${esc(S.toast)}</div>` : ''}`;
+  st.innerHTML = `<div class="pr-sbar"><span>9:41</span><span>●●●</span></div>${body}${S.screen === 'list' && S.tab === 'rem' ? practiceHTML() : ''}${menuHTML()}${lockHTML()}${bigHTML()}${S.toast ? `<div class="pr-toast">${esc(S.toast)}</div>` : ''}`;
   st.querySelectorAll('[data-keep]').forEach(e => { e.scrollTop = scrolls[S.screen + S.tab] || 0; });
   if (inId) { const nf = st.querySelector(`[data-in="${inId}"]`); if (nf) nf.focus(); }
   markTarget();
@@ -395,6 +430,7 @@ function bringIntoView(el) {
   if (r.top < s.top + 10 * k || r.bottom > s.bottom - low * k) sc.scrollTop += (r.top - s.top - 120 * k) / k;
 }
 function fallbackTarget() {
+  if (S.big) return 'pic-close';
   if (S.lock) return 'nudge-card';
   if (S.menu) return 'menu';
   if (S.screen === 'edit') return 'cancel';
@@ -488,6 +524,8 @@ function act(a, id, el) {
     case 'pa': S.pausedAll = id === 'On' ? null : id; renderStage(); emit('pause-all', id); break;
     case 'unpause': S.pausedAll = null; renderStage(); emit('unpause'); break;
     case 'guide': S.screen = 'guide'; renderStage(); emit('guide'); break;
+    case 'guide-pic': S.big = true; renderStage(); emit('pic-open'); break;
+    case 'pic-close': S.big = false; renderStage(); emit('pic-close'); break;
     case 'news': S.screen = 'news'; renderStage(); emit('news'); break;
     case 'p-nudge': S.lock = { n: 3, open: false }; renderStage(); emit('nudge'); break;
     case 'nudge-done': S.lock = null; tickRem('pills'); emit('nudge-done'); break;
@@ -533,14 +571,26 @@ const LESSONS = [
     { kind: 'try', head: 'Settings', text: 'Press the purple “Settings” at the bottom right.', target: 'tab-set', setup: () => scene({}), wait: 'tab', when: d => d === 'set', ok: 'The Settings title is purple, like the mark at the bottom.' },
     { kind: 'try', head: 'Pause all nudges', text: 'Under “Pause all nudges” press “Tomorrow”.', target: 'pa-Tomorrow', setup: () => scene({ tab: 'set' }), wait: 'pause-all', when: d => d === 'Tomorrow', ok: 'Every reminder is paused at once. Back on the list a purple line says \u201CNudges are paused until tomorrow 08:00.\u201D with a \u201CTurn on\u201D button. Nothing is lost: they start again at 08:00. The other choices are Weekend, Pick a day and Off.' },
     { kind: 'look', head: 'The rest of Settings', text: '“Nudge more often when I don’t react” and Quiet hours (for example 22:00 to 07:00: no nudges between; what is still waiting nudges when they end). Then the three “later” buttons for a nudge, Your shortcuts, and “Keep it safe”: a copy in your iCloud, so your list comes back on a new iPhone.', target: 'quiet-row', setup: () => scene({ tab: 'set' }) },
-    { kind: 'try', head: 'What’s new', text: 'Open “What’s new”.', hint: '“How it works” above it is the guide to the whole app.', target: 'set-news', setup: () => scene({ tab: 'set' }), wait: 'news', ok: 'Every version, newest first. The version number stands at the bottom of Settings: AMS Persistent Reminder 0.5.2.' },
+    { kind: 'try', head: 'How it works', text: 'Press “How it works”.', hint: 'It is the guide to the whole app. Its first line opens this course.', target: 'set-guide', setup: () => scene({ tab: 'set' }), wait: 'guide', ok: 'The guide opens. At the top is “Course: learn it with a practice screen”. Below, 16 parts, each with its own colour: What this app is, The Reminders screen, Swiping a row, A new reminder, and so on.' },
+    { kind: 'try', head: 'Pictures', text: 'Most parts show a picture of the real screen. Tap the picture of “The Reminders screen”.', hint: 'Under every picture a small grey label says “Tap to see it bigger”.', target: 'guide-pic', setup: () => scene({ screen: 'guide' }), wait: 'pic-open', ok: 'The picture opens bigger, with its lines under it.' },
+    { kind: 'try', head: 'Numbers in the picture', text: 'Black circles with a number sit on the picture. The line with the same number says what that spot does. Press “Done”.', hint: 'In your real app you can also pinch or double-tap the picture to zoom. Escape closes it on a Mac.', target: 'pic-close', setup: () => scene({ screen: 'guide', big: true }), wait: 'pic-close', ok: 'Back in the guide. Eleven of the 16 parts have a picture; Answering a nudge, Speaking a new reminder and A gentle limit have a few lines only.' },
+    { kind: 'try', head: 'What’s new', text: 'Open “What’s new”.', target: 'set-news', setup: () => scene({ tab: 'set' }), wait: 'news', ok: 'Every version, newest first. The version number stands at the bottom of Settings: AMS Persistent Reminder 0.6.' },
   ]},
   { title: 'Signs in this app', icon: 'flag', steps: [
-    { kind: 'look', head: 'Orange', text: 'The time has come and the reminder is nudging you. The circle, the small bell and the grey line turn orange, and the group “Waiting for you” is orange. The title and the bell at the bottom are orange too.', target: 'row-pills', setup: () => scene({}) },
-    { kind: 'look', head: 'Purple pause mark', text: 'Two short upright lines beside the grey line: this reminder is paused and does not nudge you until the time the line names. Purple is also the colour of the Pause button, of Settings and of nudges.', target: 'pause-mark', setup: () => scene({}) },
-    { kind: 'look', head: 'Circling arrows and colours', text: 'Small circling arrows beside the grey line: the reminder repeats. A colour (frame, thin bar at the left, circle and arrows): the colour you gave a repeating reminder.', target: 'row-plants', setup: () => scene({}) },
-    { kind: 'look', head: 'Blue map mark', text: 'A small blue map mark: the reminder starts when you arrive at or leave a place. Blue is also the Today group.', target: 'map-mark', setup: () => scene({}) },
-    { kind: 'look', head: 'Teal cloud', text: 'In Settings, the teal cloud stands for “Keep it safe”: the iCloud copy and the copy files.', target: 'cloud-row', setup: () => scene({ tab: 'set' }) },
+    { kind: 'look', head: 'Plus, ring and circle', text: 'Round orange button with a white plus: make a new reminder, or hold it to speak one. Round green button with a ring and a number: how many you ticked off today. Empty circle at the left of a row: not done yet.', target: 'ring', setup: () => scene({}) },
+    { kind: 'look', head: 'Green tick and Skipped', text: 'Green tick: done. “Skipped” in Done: you skipped that time of a repeating reminder.', target: 'drow-d1', setup: () => scene({ screen: 'done', done: [{ id: 'd9', title: 'Water the plants', how: 'Skipped', time: '18:00', skipped: true }].concat(baseDone()) }) },
+    { kind: 'look', head: 'Orange', text: 'Orange: the time has come and the reminder is nudging you.', target: 'row-pills', setup: () => scene({}) },
+    { kind: 'look', head: 'Circling arrows and the colour frame', text: 'Small circling arrows: the reminder repeats. Colour frame, bar, circle and repeat mark: the colour you gave a repeating reminder.', target: 'row-plants', setup: () => scene({}) },
+    { kind: 'look', head: 'Crossed circle and ring', text: 'Crossed circle in the colour row: no colour. Ring around a colour dot: the colour you chose.', target: 'dots', setup: () => scene({ screen: 'edit', edit: Object.assign(freshEdit(), { title: 'Water the plants', quick: 'qev', repeat: 'Daily', colour: 'Green' }) }) },
+    { kind: 'look', head: 'Purple pause mark', text: 'Small purple pause mark (two short upright lines): the reminder is paused until the time its line names. Purple: Settings, nudges and pausing them.', target: 'pause-mark', setup: () => scene({}) },
+    { kind: 'look', head: 'Pencil', text: 'Small pencil under the time: change the reminder.', target: 'time-pills', setup: () => scene({}) },
+    { kind: 'look', head: 'Purple play mark', text: 'Purple play mark: a shortcut.', target: 'shortcut-row', setup: () => scene({ screen: 'edit', edit: Object.assign(freshEdit(), { title: 'Book the dentist', quick: 'q1h' }) }) },
+    { kind: 'look', head: 'Blue map mark and Today', text: 'Small blue map mark: the reminder starts at a place. Blue: the Today group.', target: 'map-mark', setup: () => scene({}) },
+    { kind: 'look', head: 'Stopped nudging', text: 'Grey “Stopped nudging at 18:00”: its stop time has passed for today.', target: 'grey-stop', setup: () => scene({ rems: baseRems().concat([{ id: 'stop', title: 'Call the garage', grey: 'Stopped nudging at 18:00', time: '18:00', grp: 'today' }]) }) },
+    { kind: 'look', head: 'The Undo bar', text: 'Bar “Ticked off: …” with Undo: tap Undo within 5 seconds to bring it back.', target: 'undo-bar', setup: () => { scene({}); tickRem('pills'); S.toast = ''; } },
+    { kind: 'look', head: 'Filled chip', text: 'Filled chip (blue on a reminder, purple in Settings): the one you chose.', target: 'ne-5', setup: () => scene({ screen: 'edit', edit: Object.assign(freshEdit(), { title: 'Book the dentist', quick: 'q1h' }) }) },
+    { kind: 'look', head: 'Teal cloud', text: 'Teal cloud: Keep it safe — the iCloud copy and the copy files.', target: 'cloud-row', setup: () => scene({ tab: 'set' }) },
+    { kind: 'look', head: 'Numbered circle', text: 'Black circle with a number (white by night), here in How it works: points to the line with the same number.', target: 'guide-num', setup: () => scene({ screen: 'guide', big: true }) },
     { kind: 'check', head: 'Quick check', text: 'A small purple pause mark stands beside the grey line of a row. What does it mean?', answers: ['The reminder is paused until the time the line names', 'The reminder repeats', 'The reminder starts at a place'], right: 0, ok: 'Right. Repeats: circling arrows. A place: the blue map mark.', setup: () => scene({}) },
   ]},
 ];
@@ -642,7 +692,7 @@ const FINISH_ITEMS = ['Open Persistent on your iPhone (type “persistent” in 
 function fit() { const box = document.getElementById('stagebox'); document.getElementById('stage').style.transform = `scale(${box.clientWidth / 390})`; }
 new ResizeObserver(fit).observe(document.getElementById('stagebox'));
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (S.menu) { S.menu = null; renderStage(); return; } if (S.screen === 'edit') { act('cancel'); return; } }
+  if (e.key === 'Escape') { if (S.big) { act('pic-close'); return; } if (S.menu) { S.menu = null; renderStage(); return; } if (S.screen === 'edit') { act('cancel'); return; } }
   if (e.key === 'Enter' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') { const n = document.getElementById('next'); if (n && !n.disabled && document.activeElement !== n) n.click(); }
 });
 goChapter(0); fit();
