@@ -43,15 +43,15 @@ final class ReminderUITests: XCTestCase {
         app.launch()
         app.buttons["new-reminder"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "title-field").firstMatch.waitForExistence(timeout: 5))
-        app.typeText("Call Andreas\n")
+        app.typeText("Call Robin\n")
         let field = app.textFields["shortcut-field"]
         app.swipeUp()
         field.tap()
-        field.typeText("Call Andreas Bjurling")
+        field.typeText("Call Robin Example")
         XCTAssertTrue(app.buttons["try-shortcut"].waitForExistence(timeout: 5))
         app.buttons["save"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["row-Call Andreas"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.descendants(matching: .any)["shortcut-mark-Call Andreas"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["row-Call Robin"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["shortcut-mark-Call Robin"].exists)
     }
 
     /// 0.3: pick the shortcut from the list; the "Tick off when it runs" switch shows up, on.
@@ -61,13 +61,13 @@ final class ReminderUITests: XCTestCase {
         app.launch()
         app.buttons["new-reminder"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "title-field").firstMatch.waitForExistence(timeout: 5))
-        app.typeText("Call Andreas\n")
+        app.typeText("Call Robin\n")
         app.swipeUp()
         app.buttons["pick-shortcut"].tap()
-        let option = app.buttons["shortcut-option-Call Andreas Bjurling"]
+        let option = app.buttons["shortcut-option-Call Robin Example"]
         XCTAssertTrue(option.waitForExistence(timeout: 5))
         option.tap()
-        XCTAssertEqual(app.textFields["shortcut-field"].value as? String, "Call Andreas Bjurling")
+        XCTAssertEqual(app.textFields["shortcut-field"].value as? String, "Call Robin Example")
         let toggle = app.switches["tick-when-run"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "1")
@@ -75,11 +75,11 @@ final class ReminderUITests: XCTestCase {
         app.buttons["Daily"].tap()
         app.buttons["colour-teal"].tap()
         app.buttons["save"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["row-Call Andreas"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.descendants(matching: .any)["shortcut-mark-Call Andreas"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["colour-bar-Call Andreas"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["row-Call Robin"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["shortcut-mark-Call Robin"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["colour-bar-Call Robin"].exists)
         // 0.3.3: the small area on the right (time + pencil) opens the reminder; the rest ticks it off.
-        app.descendants(matching: .any)["edit-Call Andreas"].tap()
+        app.descendants(matching: .any)["edit-Call Robin"].tap()
         XCTAssertTrue(app.buttons["cancel"].waitForExistence(timeout: 5))
         app.buttons["cancel"].tap()
         app.buttons["done-button"].tap()

@@ -18,13 +18,13 @@ enum Nudger {
     @MainActor static var pendingShortcut: URL?
 
     /// Asks once whether the app may nudge, and names the buttons on a nudge.
-    static func setUp() { setCategories([]) }
+    /// With the list as it is, so a "Run" or "Call" button is still known when the app is only woken in the background.
+    @MainActor static func setUp() { setCategories(Store.shared.list.reminders) }
 
     /// The buttons on a nudge: Done and the three "later" buttons he picked in Settings (0.5). A reminder with a
     /// shortcut gets "Run: <name>" first, one with a call or link gets "Call …" / "Open …" (both open the app, which hands over).
     /// After 19:00 "This evening" says "Tomorrow morning" (the "late" categories).
-    static func setCategories(_ reminders: [Reminder]) {
-        let c = UNUserNotificationCenter.current()
+    @MainActor static func setCategories(_ reminders: [Reminder]) {
         let done = UNNotificationAction(identifier: Action.done.rawValue, title: "Done", options: [])
         let later = laterChoices.sorted { $0.order < $1.order }
         func laterButtons(late: Bool) -> [UNNotificationAction] {
@@ -51,7 +51,7 @@ enum Nudger {
             all.insert(UNNotificationCategory(identifier: category(dayCategory, r), actions: first + [done] + laterButtons(late: false), intentIdentifiers: []))
             all.insert(UNNotificationCategory(identifier: category(lateCategory, r), actions: first + [done] + laterButtons(late: true), intentIdentifiers: []))
         }
-        c.setNotificationCategories(all)
+        NoticeQueue.run { $0.setNotificationCategories(all) }
     }
 
     /// "nudge" for a plain reminder, "nudge-sc-<id>" for one with a shortcut or a call / link button.
@@ -118,11 +118,12 @@ enum Nudger {
     }
 
     /// Replaces every planned nudge with the earliest ones from the list as it is now.
-    static func plan(_ reminders: [Reminder]) {
+    @MainActor static func plan(_ reminders: [Reminder]) {
         guard Store.shared.nudgesOn else { return }
-        let c = UNUserNotificationCenter.current()
-        c.removeAllPendingNotificationRequests()
+        // The list could not be read (the iPhone was just started and never unlocked): the nudges planned before stay.
+        guard !Store.shared.listUnread else { return }
         setCategories(reminders)
+        var wanted: [UNNotificationRequest] = []
         let now = Date()
         let cal = Calendar.current
         for p in NudgePlan.plan(reminders, from: now, allPausedUntil: allPausedUntil, allPausedFrom: allPausedFrom, quiet: quiet) {
@@ -139,16 +140,57 @@ enum Nudger {
             content.categoryIdentifier = category(cal.component(.hour, from: p.date) >= QuickTime.eveningHour ? lateCategory : dayCategory, r)
             let parts = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: max(p.date, now.addingTimeInterval(1)))
             let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-            c.add(UNNotificationRequest(identifier: "\(r.id.uuidString).\(p.number)", content: content, trigger: trigger))
+            wanted.append(UNNotificationRequest(identifier: "\(r.id.uuidString).\(p.number)", content: content, trigger: trigger))
+        }
+        NoticeQueue.replace(wanted, mine: { _ in true }) { Store.shared.nudgeProblem = $0 }
+    }
+
+    /// Calls back on the main thread once everything asked for so far is with the iPhone. iOS may stop the app right after a
+    /// button on a nudge was answered, so the answer waits for this, but never longer than 8 seconds. Called exactly once.
+    @MainActor static func whenPlanned(_ then: @escaping () -> Void) {
+        var answered = false      // touched on the main thread only
+        let once = { if !answered { answered = true; then() } }
+        NoticeQueue.run { _ in DispatchQueue.main.async(execute: once) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: once)
+    }
+
+    /// The nudge whose button was pressed last: its words, for the case that none of that reminder waits any more.
+    @MainActor static var answered: (reminder: UUID, content: UNNotificationContent)?
+
+    /// Takes one reminder's planned nudges away without the list (it cannot be opened yet): those that would come before `date`.
+    /// Only so many are planned at once, so perhaps none comes at `date` or after it: then one is set at `date` first.
+    @MainActor static func clearPending(for id: UUID, before date: Date) {
+        let pressed = answered?.reminder == id ? answered?.content : nil
+        NoticeQueue.run { c in
+            let looked = DispatchSemaphore(value: 0)
+            c.getPendingNotificationRequests { list in
+                let mine = list.filter { $0.identifier.hasPrefix(id.uuidString) }
+                let next = { (r: UNNotificationRequest) in (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() }
+                let ids = Set(mine.filter { r in next(r).map { $0 < date } ?? (date == .distantFuture) }.map(\.identifier))
+                let clear = { DispatchQueue.global(qos: .userInitiated).async { NoticeQueue.remove(ids); looked.signal() } }
+                guard date != .distantFuture, !mine.contains(where: { r in next(r).map { $0 >= date } ?? false }),
+                      let content = mine.last?.content ?? pressed else { clear(); return }
+                let number = (mine.compactMap { Int($0.identifier.split(separator: ".").last ?? "") }.max() ?? 0) + 1
+                let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+                let one = UNNotificationRequest(identifier: "\(id.uuidString).\(number)", content: content,
+                                                trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
+                // Not set: the earlier ones stay, better too many than none.
+                UNUserNotificationCenter.current().add(one) { error in if error == nil { clear() } else { looked.signal() } }
+            }
+            _ = looked.wait(timeout: .now() + 10)
         }
     }
 
     /// Takes a ticked-off reminder's nudges off the lock screen.
-    static func clearDelivered(for id: UUID) {
-        let c = UNUserNotificationCenter.current()
-        c.getDeliveredNotifications { list in
-            let ids = list.map(\.request.identifier).filter { $0.hasPrefix(id.uuidString) }
-            c.removeDeliveredNotifications(withIdentifiers: ids)
+    @MainActor static func clearDelivered(for id: UUID) {
+        NoticeQueue.run { c in
+            let looked = DispatchSemaphore(value: 0)
+            c.getDeliveredNotifications { list in
+                let ids = list.map(\.request.identifier).filter { $0.hasPrefix(id.uuidString) }
+                if !ids.isEmpty { c.removeDeliveredNotifications(withIdentifiers: ids) }
+                looked.signal()
+            }
+            _ = looked.wait(timeout: .now() + 5)
         }
     }
 
@@ -156,6 +198,7 @@ enum Nudger {
     @MainActor
     static func answer(_ actionID: String, reminder: UUID) {
         let store = Store.shared
+        store.catchUp()     // what was kept before the first unlock goes first
         let now = Date()
         switch Action(rawValue: actionID) {
         case .done?:
@@ -201,18 +244,19 @@ final class NudgeDelegate: NSObject, UNUserNotificationCenterDelegate {
     // of 0.1 and 0.3, 19 Nov 2026: NudgeDelegate.userNotificationCenter(_:didReceive:) → abort).
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .list, .sound])
+        DispatchQueue.main.async { completionHandler([.banner, .list, .sound]) }
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let text = response.notification.request.content.userInfo["reminder"] as? String
         let action = response.actionIdentifier
+        let content = response.notification.request.content
         DispatchQueue.main.async {
-            if let text, let id = UUID(uuidString: text) {
-                MainActor.assumeIsolated { Nudger.answer(action, reminder: id) }
+            MainActor.assumeIsolated {
+                if let text, let id = UUID(uuidString: text) { Nudger.answered = (id, content); Nudger.answer(action, reminder: id) }
+                Nudger.whenPlanned(completionHandler)
             }
-            completionHandler()
         }
     }
 }

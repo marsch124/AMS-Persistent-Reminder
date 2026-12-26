@@ -26,7 +26,8 @@ final class PlaceWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     /// Keeps the watched regions in step with the list: only reminders still waiting for their place, the first 20.
     func sync(_ reminders: [Reminder]) {
-        guard !Store.shared.isTesting, CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
+        // While the list cannot be opened it looks empty: the places watched before stay.
+        guard !Store.shared.isTesting, !Store.shared.listUnread, CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
         let wanted = reminders.filter { $0.isAtPlaceWaiting && $0.place?.hasSpot == true }.prefix(Self.maxRegions)
         let wantedIDs = Set(wanted.map { $0.id.uuidString })
         for region in manager.monitoredRegions where !wantedIDs.contains(region.identifier) {

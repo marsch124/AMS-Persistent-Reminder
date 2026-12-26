@@ -27,6 +27,11 @@ struct RemindersScreen: View {
                     ScreenHeading(title: "Persistent Reminders", colour: Theme.orange)
                 }
 
+                if !nudgesOff, let problem = store.nudgeProblem {
+                    Section {
+                        Text("The nudges could not be planned: \(problem)").font(.subheadline).accessibilityIdentifier("nudge-problem")
+                    }
+                }
                 if nudgesOff {
                     Section {
                         HStack {

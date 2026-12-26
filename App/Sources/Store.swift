@@ -16,6 +16,11 @@ final class Store: ObservableObject {
     /// 0.5 (pick 28): when the iCloud copy was last written.
     @Published private(set) var cloudSavedAt: Date?
 
+    /// Why the nudges could not be planned the last time; nil when they were.
+    @Published var nudgeProblem: String?
+    /// The list's file is there but could not be opened (before the first unlock after a restart). Read again before any change.
+    private(set) var listUnread = false
+
     struct UndoOffer: Equatable { var entryID: UUID; var title: String; var stamp = UUID() }
 
     /// UI tests and pictures: a list in memory only, never saved, no messages planned.
@@ -39,7 +44,7 @@ final class Store: ObservableObject {
             UserDefaults.standard.removeObject(forKey: "nudgesPaused")
             UserDefaults.standard.removeObject(forKey: "nudgesPausedFrom")
             list = args.contains("-sample") ? Sample.list(now: now, guide: args.contains("-guide")) : ReminderList()
-            shortcutNames = args.contains("-sample") ? ["Call Andreas Bjurling", "Coffee timer", "Play morning music", "Weather today"] : []
+            shortcutNames = args.contains("-sample") ? ["Call Robin Example", "Coffee timer", "Play morning music", "Weather today"] : []
             // 0.6: the guide's pictures show invented shortcut names only.
             if args.contains("-guide") { shortcutNames = ["Coffee timer", "Call Sam", "Open the garage", "Play morning music", "Weather today"] }
         } else {
@@ -62,7 +67,10 @@ final class Store: ObservableObject {
     func delete(_ id: UUID) { change { $0.delete(id) } }
     func pause(_ id: UUID, until date: Date?) { change { $0.pause(id, until: date) } }
     func pause(_ id: UUID, from: Date?, until: Date?) { change { $0.pause(id, from: from, until: until) } }
-    func snooze(_ id: UUID, to date: Date) { change { $0.snooze(id, to: date) } }
+    func snooze(_ id: UUID, to date: Date) {
+        guard canChange() else { hold(HeldAnswer(kind: .later, reminder: id, at: Date(), to: date)); return }
+        change { $0.snooze(id, to: date) }
+    }
     func bringBack(_ entryID: UUID) { change { $0.bringBack(entryID) } }
 
     /// Its shortcut runs: ticks it off when it is set to (with the happy buzz), and returns the link
@@ -96,6 +104,7 @@ final class Store: ObservableObject {
     @discardableResult
     func tick(_ id: UUID) -> UUID? {
         let t = Date()
+        guard canChange() else { hold(HeldAnswer(kind: .done, reminder: id, at: t)); return nil }
         var entry: DoneEntry?
         change { entry = $0.tick(id, at: t) }
         Nudger.clearDelivered(for: id)
@@ -125,7 +134,9 @@ final class Store: ObservableObject {
 
     /// 0.5 (pick 11): the iPhone says he arrived at / left the place of this reminder: it starts nudging now.
     func reachedPlace(_ id: UUID) {
+        catchUp()     // what was kept earlier goes first
         let t = Date()
+        guard canChange() else { hold(HeldAnswer(kind: .place, reminder: id, at: t)); return }
         change { $0.reachedPlace(id, at: t) }
     }
 
@@ -136,8 +147,50 @@ final class Store: ObservableObject {
         Nudger.clearDelivered(for: id)
     }
 
+    // MARK: Before the first unlock after a restart
+
+    /// False while the list cannot be opened (tried again first).
+    private func canChange() -> Bool {
+        if listUnread { load() }
+        return !listUnread
+    }
+
+    /// Lies beside the list, but readable before the first unlock too: it holds no words, only which reminder, what and when.
+    private var heldURL: URL { fileURL.deletingLastPathComponent().appendingPathComponent("held-answers.json") }
+
+    private func heldAnswers() -> [HeldAnswer] {
+        (try? Data(contentsOf: heldURL)).flatMap { try? JSONDecoder.reminders.decode([HeldAnswer].self, from: $0) } ?? []
+    }
+
+    private func hold(_ answer: HeldAnswer) {
+        guard let data = try? JSONEncoder.reminders.encode(heldAnswers() + [answer]) else { return }
+        guard (try? data.write(to: heldURL, options: [.atomic, .noFileProtection])) != nil else { return }
+        // It is answered: its nudges stop now, not only after the unlock. After "later" the ones from the new time on stay.
+        switch answer.kind {
+        case .done: Nudger.clearPending(for: answer.reminder, before: .distantFuture); Nudger.clearDelivered(for: answer.reminder)
+        case .later: if let to = answer.to { Nudger.clearPending(for: answer.reminder, before: to) }
+        case .place: break
+        }
+    }
+
+    /// The list can be opened again (iPhone unlocked, or the app starts): what was kept goes onto it, and all is planned.
+    func catchUp() {
+        guard !isTesting else { return }
+        let wasUnread = listUnread
+        guard canChange() else { return }
+        let held = heldAnswers()
+        if !held.isEmpty {
+            change { $0.apply(held) }
+            try? FileManager.default.removeItem(at: heldURL)
+        } else if wasUnread {
+            Nudger.plan(list.reminders)
+            PlaceWatcher.shared.sync(list.reminders)
+        }
+    }
+
     private func change(_ edit: (inout ReminderList) -> Void) {
         now = Date()
+        guard canChange() else { return }     // never an empty list over the real one
         var copy = list
         edit(&copy)
         list = copy
@@ -151,6 +204,7 @@ final class Store: ObservableObject {
         now = Date()
         if !isTesting {
             load()
+            catchUp()
             var copy = list
             copy.forgetDone(olderThan: 30, at: now)
             if copy != list { list = copy; save() }
@@ -162,7 +216,11 @@ final class Store: ObservableObject {
     // MARK: The file
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else { return }
+        guard let data = try? Data(contentsOf: fileURL) else {
+            listUnread = FileManager.default.fileExists(atPath: fileURL.path) && list == ReminderList()
+            return
+        }
+        listUnread = false
         if let read = try? JSONDecoder.reminders.decode(ReminderList.self, from: data) {
             list = read
         } else {

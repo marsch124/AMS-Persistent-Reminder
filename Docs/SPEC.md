@@ -1,4 +1,4 @@
-# AMS Persistent Reminder: specification (0.6)
+# AMS Persistent Reminder: specification (0.6.1)
 
 Name under the icon: Persistent (0.5.1; so that typing "persistent" in iPhone search finds it, as search matches only the start of a word; "AMS" or "reminder" no longer find it). Bundle id: com.schabbauer.AMSPersistentReminder. iPhone only, portrait, iOS 17+. Positive, calm, Apple look; Apple's standard text sizes; compact rows.
 
@@ -86,7 +86,7 @@ Two tabs with large hand-drawn icons: Reminders (orange bell) and Settings (purp
 - Permission: if the iPhone does not allow nudges, the Nudges row in Settings offers a "Turn on" button to the iPhone's settings. Pause (0.4): while all nudges are paused, none are planned; for a paused reminder, nudges are planned only from the pause's end. When the pause ends the nudges start again by themselves at 08:00 of the chosen day (the app plans them ahead, so no opening is needed).
 
 ### 6a. Running a shortcut
-- The name must match the shortcut's name in the Shortcuts app exactly (same capitals and spaces), e.g. "Call Andreas Bjurling". If it does not, the Shortcuts app says it cannot find it.
+- The name must match the shortcut's name in the Shortcuts app exactly (same capitals and spaces), e.g. "Call Robin Example". If it does not, the Shortcuts app says it cannot find it.
 - Handover: the app opens the link `shortcuts://run-shortcut?name=<percent-encoded name>`. The Shortcuts app runs it; no result is waited for.
 - From the nudge: the Run action has the option "open the app" (foreground), so pressing it opens the app for a moment, which then makes the handover. With tickWhenRun on, the reminder is ticked off at the same moment (the handover still happens); with it off it stays on the list and keeps nudging until ticked off.
 - Notification categories: `nudge` (Done, In 10 minutes, In 1 hour, This evening) and `nudge-late` (the same with Tomorrow morning) for reminders without a shortcut. A reminder with a shortcut gets its own pair, `nudge-sc-<uuid>` and `nudge-late-sc-<uuid>` (uuid = the reminder id), whose first action is "Run: <name>" (opens the app); the other four actions are as before. The categories are registered together before nudges are planned and are rebuilt whenever the list changes; each planned nudge carries the category of its reminder.
@@ -122,6 +122,7 @@ Two tabs with large hand-drawn icons: Reminders (orange bell) and Settings (purp
 0.5.1 (20 Nov 2026): the name under the icon is "Persistent" (was "AMS Reminder"), so searching "persistent" finds the app; the iPhone search matches only the start of a word.
 0.5.2 (20 Nov 2026), his ask (the name should say which app it belongs to): the helper shortcut is renamed from "AMS Reminder List" to "AMS Persistent Reminder Helper"; file `App/Resources/AMS Persistent Reminder Helper.shortcut`; run link `shortcuts://run-shortcut?name=AMS%20Persistent%20Reminder%20Helper`; the stored list leaves out both the new and the old name. The old helper is never shown and can be deleted in Shortcuts; the new one is already in his Mac's Shortcuts and syncs to the iPhone. Stored names stay. Guide and What's new updated.
 0.6, build 13 (15 Dec 2026): How it works becomes a picture guide (section 9); the course line opens the Persistent Reminder Tour. Nothing else changed.
+0.6.1, build 14 (26 Dec 2026): reminder code only. `NoticeQueue`: categories, planning and clearing run on one serial background queue; only nudges no longer wanted are removed, the rest are replaced in place (before: all removed on the main thread, then added). A nudge button's answer is given after that work is done (`Nudger.whenPlanned`). `Store.listUnread`: while the list's file is there but cannot be opened (before the first unlock) nothing is planned, removed or saved. A failed add shows "The nudges could not be planned: <why>" at the top of Reminders (`nudge-problem`). At launch the nudge buttons are registered from the list, not emptied. A nudge button or a place reached while the list cannot be opened is kept in `held-answers.json` (no words, only which reminder, what and when; readable before the first unlock) and applied by `Store.catchUp` after the unlock, the next time the app wakes or opens, and before any new answer or place. A kept Done or Later counts only when the reminder's time had come, Done once per reminder at most, so applying the file twice changes nothing. A kept Done takes that reminder's planned nudges away at once; a kept Later only those before the new time, and when none is planned at or after it, one is set at the new time first. The answer to a nudge button waits at most 8 seconds. Each change also asks the system to stay awake until it is done, and keeps the planned ids on the device (`noticeQueue.planned`), so old ones can be removed even when the system does not say what waits.
 
 ## 9. How it works (0.6)
 - Screen `guide` (Settings › How it works). First row `guide-course`: "Course: learn it with a practice screen", opens https://claude.ai/artifact/4SiuBoiG4XH4BLZ1qJMf3s (the "Persistent Reminder Tour", 5 chapters, 35 steps; source `Docs/intro/index.html`).
@@ -182,9 +183,9 @@ Two tabs with large hand-drawn icons: Reminders (orange bell) and Settings (purp
 - Done ticks it off at once. You do not even have to open the app. “Run” also ticks it off when “Tick off when it runs” is on for that reminder. The other buttons move the reminder to a later time, and the nudges start again from there.
 
 ### Running a shortcut
-- Every reminder can hold the name of one Apple Shortcut. Example: you have a shortcut that calls Andreas Bjurling. Make a reminder “Call Andreas”, and in the Shortcut field type its name: Call Andreas Bjurling.
+- Every reminder can hold the name of one Apple Shortcut. Example: you have a shortcut that calls Robin Example. Make a reminder “Call Robin”, and in the Shortcut field type its name: Call Robin Example.
 - The name must be the same as in the Shortcuts app, with the same capitals and the same spaces. If it is not, the Shortcuts app says it cannot find it. Press “Try it” once to check.
-- When the reminder nudges you, press and hold the message and press “Run: Call Andreas Bjurling”. Persistent opens for a moment and hands over to the Shortcuts app, which runs the shortcut. Here it starts the phone call.
+- When the reminder nudges you, press and hold the message and press “Run: Call Robin Example”. Persistent opens for a moment and hands over to the Shortcuts app, which runs the shortcut. Here it starts the phone call.
 - Or open the app and press and hold the row on the Reminders screen. You feel a short buzz, and the shortcut runs.
 - “Tick off when it runs” is a switch on the edit screen, under the Shortcut field. It is on at first, also for reminders that already had a shortcut. While it is on, running the shortcut ticks the reminder off at the same moment, with the short happy buzz. It goes to Done (where “Bring back” undoes it), a repeating one moves on to its next time, and the nudges stop.
 - Switch it off if you want the reminder to stay. Then the shortcut runs and the reminder keeps nudging you until you tick it off yourself, for example after the call.
@@ -197,7 +198,7 @@ Two tabs with large hand-drawn icons: Reminders (orange bell) and Settings (purp
 - Your list is kept on the iPhone. After you make new shortcuts, press “Load again” at the bottom of the list page, or in Settings › Shortcuts › Your shortcuts. It runs the helper shortcut, the Shortcuts app flashes up for a moment, and it comes back with the new list. The helper itself does not show up in the list.
 
 ### Speaking a new reminder
-- Press and hold the round orange plus and say it, for example “Call Andreas tomorrow at 3”. Let go, and the New reminder page opens, filled in with your words and the time. Check it and press Save.
+- Press and hold the round orange plus and say it, for example “Call Robin tomorrow at 3”. Let go, and the New reminder page opens, filled in with your words and the time. Check it and press Save.
 - It understands: at 3, at 3 pm, at 15:30, half past 4, in 20 minutes, in 2 hours, tomorrow, tonight or this evening (19:00), tomorrow morning (08:00), and the names of the weekdays.
 - If nothing was heard, it says “I didn’t catch that”. The first time, your iPhone asks to use the microphone and speech recognition. A short tap on the plus still opens an empty page.
 

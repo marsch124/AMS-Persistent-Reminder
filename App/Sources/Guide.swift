@@ -150,6 +150,15 @@ enum Guide {
     ]
 
     static let news: [Release] = [
+        Release(version: "0.6.1", date: "26 Dec 2026", items: [
+            "Fixed: a nudge that is still wanted is never taken away first any more. Before, the app took all planned nudges away and set them again, so closing it at that moment could lose some. Now each one is replaced in its place.",
+            "Fixed: planning nudges no longer holds up the screen when the system is slow to answer. Before, the app could stand still for a moment. Now it happens in the background, one change after the other.",
+            "Fixed: a button on a nudge (Done, In 10 minutes …) now finishes only when the new nudges are set. Before, the iPhone could stop the app a moment too early.",
+            "Fixed: after a restart of the iPhone, before you unlock it the first time, the app cannot read your list. Now it leaves the nudges and the watched places as they are. Before, it could take them away.",
+            "Fixed: a button pressed on a nudge, or a place reached, before that first unlock is kept. It goes onto your list after you unlock, the next time the app wakes or opens. After Done the reminder's nudges stop at once. Before, the button was lost.",
+            "New: if nudges could not be planned, the Reminders screen says so and why. Before, it said nothing.",
+            "Your reminders and settings are untouched; nothing else changed.",
+        ]),
         Release(version: "0.6", date: "15 Dec 2026", items: [
             "New: How it works is now a picture guide. Before: 16 parts of words only, 0 pictures, about 3,500 words. Now: 16 parts, 11 of them with a picture of the real screen, and about 1,000 words.",
             "New: the pictures follow your iPhone’s look, by day and by night, and show invented reminders only.",
@@ -171,7 +180,7 @@ enum Guide {
             "Good to know: the iPhone search only matches the start of a word, so searching for “AMS” or “reminder” no longer finds the app.",
         ]),
         Release(version: "0.5", date: "19 Nov 2026", items: [
-            "New: speak a new reminder. Press and hold the round orange plus and say it, for example “Call Andreas tomorrow at 3”. Let go and the New reminder page opens, filled in with your words and the time. A short tap on the plus still opens an empty page. A small caption “Hold to speak” sits beside the plus.",
+            "New: speak a new reminder. Press and hold the round orange plus and say it, for example “Call Robin tomorrow at 3”. Let go and the New reminder page opens, filled in with your words and the time. A short tap on the plus still opens an empty page. A small caption “Hold to speak” sits beside the plus.",
             "New: it understands at 3, at 3 pm, at 15:30, half past 4, in 20 minutes, in 2 hours, tomorrow, tonight or this evening (19:00), tomorrow morning (08:00) and the names of the weekdays. If nothing was heard it says “I didn’t catch that”.",
             "New: pause over the weekend. The pause choices (on a reminder, in Settings › Pause all nudges, and in the Pause swipe on the list) now have “Weekend”: no nudges on Saturday and Sunday, from Saturday 00:00 (or from now, if it is already the weekend) until Monday 08:00. The row says “Paused for the weekend”.",
             "New: louder when ignored. A switch “Nudge more often when I don’t react”, on at first. From the 4th nudge, the nudges come twice as often (never closer than 1 minute) and with a stronger sound.",
@@ -247,11 +256,11 @@ enum Guide {
             "Changed: How it works now has the new part “Shortcuts”, and the parts One row, Making and changing a reminder, Answering a nudge, Running a shortcut and Settings tell about the round Done button, the colours, the new switch, the Pick button and the shortcut list.",
         ]),
         Release(version: "0.2", date: "19 Nov 2026", items: [
-            "New: every reminder can hold the name of one Apple Shortcut. It is optional. You can start the shortcut from the nudge or from the row, for example a shortcut that calls Andreas Bjurling.",
+            "New: every reminder can hold the name of one Apple Shortcut. It is optional. You can start the shortcut from the nudge or from the row, for example a shortcut that calls Robin Example.",
             "New: on the page New reminder / Change reminder there is a new heading SHORTCUT under “Nudge me every”, with a text field “Name of a shortcut (optional)”.",
             "New: under the field a small line with a play mark says “Press and hold the nudge or the row to run it.”",
             "New: once you have typed a name, a small “Try it” button next to the field runs the shortcut right away, so you can check the name.",
-            "New: the name must be exactly the same as in the Shortcuts app, with the same capitals and spaces, for example “Call Andreas Bjurling”. If it is not, the Shortcuts app says it cannot find it.",
+            "New: the name must be exactly the same as in the Shortcuts app, with the same capitals and spaces, for example “Call Robin Example”. If it is not, the Shortcuts app says it cannot find it.",
             "New: press and hold a nudge message and the first button is now “Run: ” and the name of the shortcut. It comes before Done, In 10 minutes, In 1 hour and This evening (or Tomorrow morning).",
             "New: pressing “Run” opens AMS Reminder for a moment. It hands over to the Shortcuts app, which runs the shortcut, for example it starts the phone call.",
             "New: the reminder stays on the list and keeps nudging you until you tick it off. Tick it off after the call.",

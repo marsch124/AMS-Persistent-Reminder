@@ -123,24 +123,60 @@ final class ReminderCoreTests: XCTestCase {
         XCTAssertEqual(list.done.map(\.reminder.title), ["new"])
     }
 
+    // 0.6.1: what happened before the first unlock goes onto the list later, with its own time; one that is gone changes nothing.
+    func testHeldAnswersGoOntoTheList() throws {
+        var list = ReminderList()
+        let a = Reminder(title: "Bins", due: d(19, 8)), b = Reminder(title: "Plants", due: d(19, 8))
+        [a, b].forEach { list.add($0) }
+        let held = [HeldAnswer(kind: .done, reminder: a.id, at: d(19, 9)), HeldAnswer(kind: .later, reminder: b.id, at: d(19, 9), to: d(19, 12)),
+                    HeldAnswer(kind: .done, reminder: UUID(), at: d(19, 9))]
+        list.apply(try JSONDecoder().decode([HeldAnswer].self, from: JSONEncoder().encode(held)))
+        XCTAssertEqual(list.done.map(\.reminder.title), ["Bins"])
+        XCTAssertEqual(list.done.first?.doneAt, d(19, 9))
+        var plain = ReminderList(); plain.add(b); plain.snooze(b.id, to: d(19, 12))
+        XCTAssertEqual(list.reminders, plain.reminders)
+    }
+
+    // 0.6.1: two held "done" for one daily reminder move it one day only, also when they are applied twice.
+    func testTwoHeldDonesMoveOneDay() {
+        var list = ReminderList()
+        let r = Reminder(title: "Bins", due: d(19, 8), repeats: .daily)
+        list.add(r)
+        let held = [HeldAnswer(kind: .done, reminder: r.id, at: d(19, 9)), HeldAnswer(kind: .done, reminder: r.id, at: d(19, 10))]
+        list.apply(held)
+        let once = list
+        XCTAssertEqual(list.reminder(r.id)?.due, d(20, 8))
+        XCTAssertEqual(list.done.count, 1)
+        list.apply(held)
+        XCTAssertEqual(list, once)
+        // "Later", then "done": the second time changes nothing either.
+        var other = ReminderList(); other.add(r)
+        let both = [HeldAnswer(kind: .later, reminder: r.id, at: d(19, 9), to: d(19, 10)), HeldAnswer(kind: .done, reminder: r.id, at: d(19, 11))]
+        other.apply(both)
+        let after = other
+        XCTAssertEqual(other.done.count, 1)
+        other.apply(both)
+        XCTAssertEqual(other, after)
+    }
+
     // 0.2: a reminder can run an Apple Shortcut.
     func testShortcutLinkAndOldFiles() throws {
-        let r = Reminder(title: "Call Andreas", due: Date(), shortcut: "  Call Andreas Bjurling ")
-        XCTAssertEqual(r.shortcut, "Call Andreas Bjurling")
-        XCTAssertEqual(r.shortcutURL?.absoluteString, "shortcuts://run-shortcut?name=Call%20Andreas%20Bjurling")
+        let r = Reminder(title: "Call Robin", due: Date(), shortcut: "  Call Robin Example ")
+        XCTAssertEqual(r.shortcut, "Call Robin Example")
+        XCTAssertEqual(r.shortcutURL?.absoluteString, "shortcuts://run-shortcut?name=Call%20Robin%20Example")
         XCTAssertEqual(Reminder.shortcutURL(for: "A & B+C")?.absoluteString, "shortcuts://run-shortcut?name=A%20%26%20B%2BC")
         XCTAssertNil(Reminder(title: "x", due: Date(), shortcut: "   ").shortcutURL)
         // A list saved by 0.1 (no shortcut field) still opens, and a saved shortcut comes back.
         let old = #"{"id":"7C9A2D1E-0000-4000-8000-000000000001","title":"Old","due":0,"repeats":"never","nudgeMinutes":5,"created":0}"#
         XCTAssertNil(try JSONDecoder().decode(Reminder.self, from: Data(old.utf8)).shortcut)
         let back = try JSONDecoder().decode(Reminder.self, from: JSONEncoder().encode(r))
-        XCTAssertEqual(back.shortcut, "Call Andreas Bjurling")
+        XCTAssertEqual(back.shortcut, "Call Robin Example")
     }
 
     // 0.3: running the shortcut ticks the reminder off, unless that is switched off; old files tick too.
     func testRunningTheShortcutTicksItOff() throws {
         var list = ReminderList()
-        let on = Reminder(title: "Call", due: d(19, 8), shortcut: "Call Andreas")
+        let on = Reminder(title: "Call", due: d(19, 8), shortcut: "Call Robin")
         let off = Reminder(title: "Music", due: d(19, 8), shortcut: "Play", tickWhenRun: false)
         let none = Reminder(title: "Plain", due: d(19, 8))
         [on, off, none].forEach { list.add($0) }
@@ -156,11 +192,11 @@ final class ReminderCoreTests: XCTestCase {
     // 0.3: the helper shortcut sends his shortcut names back; the picker sorts and searches them.
     // 0.5.2: the helper (new name) and its old name "AMS Reminder List" never show in the list.
     func testShortcutNamesFromTheHelper() {
-        let url = URL(string: "amsreminder://shortcuts?names=Play%20music%0ACall%20Andreas%20Bjurling%0A%0AAMS%20Reminder%20List%0AAMS%20Persistent%20Reminder%20Helper%0Aair%20quality%0APlay%20music")!
+        let url = URL(string: "amsreminder://shortcuts?names=Play%20music%0ACall%20Robin%20Example%0A%0AAMS%20Reminder%20List%0AAMS%20Persistent%20Reminder%20Helper%0Aair%20quality%0APlay%20music")!
         let names = ShortcutNames.read(url)
-        XCTAssertEqual(names, ["air quality", "Call Andreas Bjurling", "Play music"])
+        XCTAssertEqual(names, ["air quality", "Call Robin Example", "Play music"])
         XCTAssertNil(ShortcutNames.read(URL(string: "https://example.com/shortcuts?names=x")!))
-        XCTAssertEqual(ShortcutNames.filter(names ?? [], "andreas call"), ["Call Andreas Bjurling"])
+        XCTAssertEqual(ShortcutNames.filter(names ?? [], "robin call"), ["Call Robin Example"])
     }
 
     // 0.3: a repeating reminder can wear a colour; a one-off one never shows it; an unknown colour reads as none.

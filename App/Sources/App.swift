@@ -12,9 +12,16 @@ struct PersistentReminderApp: App {
     init() {
         // Set before anything else, so a nudge's button that wakes the app is never missed.
         UNUserNotificationCenter.current().delegate = NudgeDelegate.shared
+        // UIApplication is there only once the main loop runs.
+        DispatchQueue.main.async { MainActor.assumeIsolated { NoticeQueue.appRuns = true } }
         Nudger.setUp()
         // Made now, so iOS can wake the app for an arrival or a leaving and the event is never missed.
         _ = PlaceWatcher.shared
+        // Woken before the first unlock after a restart: the list opens only once he unlocks the iPhone.
+        NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { Store.shared.catchUp() }
+        }
+        Store.shared.catchUp()
     }
 
     var body: some Scene {
